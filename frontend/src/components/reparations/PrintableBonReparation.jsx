@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X } from 'lucide-react';
 
 export default function PrintableBonReparation({ reparation, onClose }) {
@@ -18,7 +19,7 @@ export default function PrintableBonReparation({ reparation, onClose }) {
     }
   };
 
-  return (
+  return createPortal(
     <div className="print-modal-overlay" style={styles.overlay}>
       <div className="no-print" style={styles.actionBar}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -40,7 +41,11 @@ export default function PrintableBonReparation({ reparation, onClose }) {
         {/* Header matching physical paper */}
         <div style={styles.header}>
           <div style={styles.headerLeft}>
-            <div style={styles.logoBadge}>CK</div>
+            <img
+              src="/logo.jpeg"
+              alt="CONFIKA"
+              style={styles.logoImg}
+            />
             <div>
               <h1 style={styles.companyName}>CONFIKA</h1>
               <p style={styles.companySlogan}>CONFIANCE • QUALITÉ • PERFORMANCE</p>
@@ -52,7 +57,7 @@ export default function PrintableBonReparation({ reparation, onClose }) {
           </div>
         </div>
 
-        <div style={styles.divider} />
+        <div className="print-divider" style={styles.divider} />
 
         {/* 2 Columns: Client Info & Device Info */}
         <div style={styles.twoCols}>
@@ -226,18 +231,18 @@ export default function PrintableBonReparation({ reparation, onClose }) {
         </div>
 
         {/* Disclaimers & Signatures */}
-        <div style={styles.signatureSection}>
-          <div style={styles.signatureBox}>
+        <div className="print-sig-section" style={styles.signatureSection}>
+          <div className="print-sig-box" style={styles.signatureBox}>
             <div style={styles.sigLabel}>SIGNATURE CLIENT</div>
             <div style={styles.sigLine} />
           </div>
-          <div style={styles.signatureBox}>
+          <div className="print-sig-box" style={styles.signatureBox}>
             <div style={styles.sigLabel}>SIGNATURE CONFIKA</div>
             <div style={styles.sigLine} />
           </div>
         </div>
 
-        <div style={styles.footerNote}>
+        <div className="print-footer-note" style={styles.footerNote}>
           * Tout appareil non récupéré après un délai de 3 mois sera considéré comme abandonné. Veuillez conserver ce bon pour le retrait.
         </div>
       </div>
@@ -245,35 +250,62 @@ export default function PrintableBonReparation({ reparation, onClose }) {
       {/* Global CSS for Print Media */}
       <style>{`
         @media print {
-          body * {
-            visibility: hidden;
+          @page {
+            size: auto;
+            margin: 6mm;
+          }
+          html, body {
+            height: auto !important;
+            min-height: 0 !important;
+            overflow: visible !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #ffffff !important;
+          }
+          body > *:not(.print-modal-overlay) {
+            display: none !important;
           }
           .print-modal-overlay {
-            position: absolute !important;
-            left: 0 !important;
-            top: 0 !important;
+            position: static !important;
             width: 100% !important;
+            height: auto !important;
+            overflow: visible !important;
             padding: 0 !important;
-            background: white !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+            display: block !important;
           }
           .no-print {
             display: none !important;
           }
-          .printable-bon, .printable-bon * {
-            visibility: visible;
-          }
           .printable-bon {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
+            position: static !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            margin: 0 !important;
             border: none !important;
             box-shadow: none !important;
-            padding: 10px !important;
+            padding: 4px 8px !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          .printable-bon .print-divider {
+            margin: 8px 0 10px 0 !important;
+          }
+          .printable-bon .print-sig-section {
+            margin-top: 12px !important;
+            padding-top: 6px !important;
+          }
+          .printable-bon .print-sig-box {
+            height: 54px !important;
+          }
+          .printable-bon .print-footer-note {
+            margin-top: 8px !important;
           }
         }
       `}</style>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -351,18 +383,11 @@ const styles = {
     alignItems: 'center',
     gap: '12px',
   },
-  logoBadge: {
-    backgroundColor: '#0284c7',
-    color: '#ffffff',
-    fontWeight: '900',
-    fontSize: '22px',
-    width: '46px',
-    height: '46px',
-    borderRadius: '50%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    letterSpacing: '-1px',
+  logoImg: {
+    width: '54px',
+    height: '54px',
+    objectFit: 'contain',
+    borderRadius: '6px',
   },
   companyName: {
     margin: 0,

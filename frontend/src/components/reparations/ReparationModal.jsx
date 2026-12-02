@@ -89,7 +89,7 @@ export default function ReparationModal({ isOpen, onClose, initialData = null, i
           product_id: p.product_id || null,
           name: p.name || '',
           quantity: p.quantity || 1,
-          cost_price: p.cost_price !== undefined ? p.cost_price : 0,
+          cost_price: p.cost_price !== undefined && p.cost_price !== null ? p.cost_price : 0,
         })) : [],
       });
     } else {
