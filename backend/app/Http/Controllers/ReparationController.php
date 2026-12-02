@@ -62,13 +62,10 @@ class ReparationController extends Controller
         $perPage = (int) $request->query('per_page', 15);
         $reparations = $query->latest()->paginate($perPage);
 
-        // Mask costs and profits for non-admin cashiers
+        // Mask profit calculations for non-admin cashiers (keep part cost_price for UI)
         if (! $isAdmin) {
             $reparations->getCollection()->transform(function ($rep) {
                 $rep->makeHidden(['cout_pieces', 'gain']);
-                if ($rep->relationLoaded('parts')) {
-                    $rep->parts->makeHidden(['cost_price']);
-                }
                 return $rep;
             });
         }
@@ -149,7 +146,7 @@ class ReparationController extends Controller
             'parts.*.inventory_part_id' => 'nullable|exists:reparation_inventory_parts,id',
         ]);
 
-        return DB::transaction(function () use ($validated, $request) {
+        $reparation = DB::transaction(function () use ($validated, $request) {
             $totalPrice = (float) ($validated['total_price'] ?? 0);
             $acompte = (float) ($validated['acompte'] ?? 0);
             $dateDepot = !empty($validated['date_depot']) ? $validated['date_depot'] : Carbon::today()->toDateString();
@@ -217,7 +214,6 @@ class ReparationController extends Controller
 
             if (! $request->user()?->isAdmin()) {
                 $reparation->makeHidden(['cout_pieces', 'gain']);
-                $reparation->parts->makeHidden(['cost_price']);
             }
 
             return $reparation;
@@ -243,7 +239,6 @@ class ReparationController extends Controller
 
         if (! $isAdmin) {
             $reparation->makeHidden(['cout_pieces', 'gain']);
-            $reparation->parts->makeHidden(['cost_price']);
         }
 
         return response()->json($reparation);
@@ -288,7 +283,7 @@ class ReparationController extends Controller
             'parts.*.inventory_part_id' => 'nullable|exists:reparation_inventory_parts,id',
         ]);
 
-        return DB::transaction(function () use ($validated, $reparation, $isAdmin, $request) {
+        $reparation = DB::transaction(function () use ($validated, $reparation, $isAdmin, $request) {
             $reparation->fill($validated);
 
             // Auto-set withdrawal date if status becomes livre and date_retrait was empty
@@ -337,7 +332,6 @@ class ReparationController extends Controller
 
             if (! $isAdmin) {
                 $reparation->makeHidden(['cout_pieces', 'gain']);
-                $reparation->parts->makeHidden(['cost_price']);
             }
 
             return $reparation;
