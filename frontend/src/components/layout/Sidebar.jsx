@@ -14,7 +14,8 @@ import {
   Users,
   RotateCcw,
   Wrench,
-  WalletCards
+  WalletCards,
+  FileBadge
 } from 'lucide-react';
 import { logout, selectCurrentUser } from '../../store/authSlice';
 import { useGetLowStockAlertsQuery } from '../../api/apiSlice';
@@ -42,12 +43,14 @@ export default function Sidebar({ isOpen = false, onClose = () => {} }) {
   const navItems = isReparateur 
     ? [
         { label: 'Atelier Réparations', path: '/reparations', icon: Wrench },
+        { label: 'Bons de Garantie', path: '/guarantees', icon: FileBadge },
         { label: 'Sorties de Caisse (Dépenses)', path: '/expenses', icon: WalletCards },
       ]
     : [
         ...(isAdmin ? [{ label: 'Tableau de bord', path: '/', icon: LayoutDashboard }] : []),
         ...(isAdmin ? [{ label: 'Gestion des Comptes', path: '/cashiers', icon: Users }] : []),
         { label: 'Caisse / Vente (POS)', path: '/pos', icon: ShoppingCart },
+        { label: 'Bons de Garantie', path: '/guarantees', icon: FileBadge },
         { label: 'Sorties de Caisse (Dépenses)', path: '/expenses', icon: WalletCards },
         { label: 'Atelier Réparations', path: '/reparations', icon: Wrench },
         { label: 'Gestion des Produits', path: '/products', icon: Package },

@@ -30,6 +30,8 @@ export default function Navbar({ onToggleSidebar }) {
         return 'Gestion des Retours';
       case '/reparations':
         return 'Atelier Réparations';
+      case '/guarantees':
+        return 'Bons de Garantie';
       default:
         return 'Confika System';
     }

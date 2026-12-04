@@ -14,6 +14,7 @@ import CashiersPage from './pages/CashiersPage';
 import SecurityPage from './pages/SecurityPage';
 import ReparationsPage from './pages/ReparationsPage';
 import ExpensesPage from './pages/ExpensesPage';
+import GuaranteesPage from './pages/GuaranteesPage';
 
 export default function App() {
   const user = useSelector(selectCurrentUser);
@@ -54,6 +55,7 @@ export default function App() {
         />
         <Route path="reparations" element={<ReparationsPage />} />
         <Route path="expenses" element={<ExpensesPage />} />
+        <Route path="guarantees" element={<GuaranteesPage />} />
         <Route 
           path="cashiers" 
           element={isAdmin ? <CashiersPage /> : <Navigate to={defaultHome} replace />} 
