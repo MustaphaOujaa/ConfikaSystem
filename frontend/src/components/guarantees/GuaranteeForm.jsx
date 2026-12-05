@@ -56,7 +56,12 @@ function computeEndDate(startDateStr, months) {
   return date.toISOString().split('T')[0];
 }
 
-export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
+export default function GuaranteeForm({
+  language = 'ar',
+  onSubmitSuccess,
+  isSubmitting = false,
+  serverError = '',
+}) {
   const t = GUARANTEE_TRANSLATIONS[language] || GUARANTEE_TRANSLATIONS.ar;
   const isRtl = t.dir === 'rtl';
 
@@ -228,10 +233,10 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
 
   return (
     <form onSubmit={handleSubmit} dir={t.dir} style={styles.formContainer}>
-      {errorMsg && (
+      {(errorMsg || serverError) && (
         <div style={styles.errorBanner} role="alert">
           <AlertCircle size={18} style={{ flexShrink: 0 }} />
-          <span>{errorMsg}</span>
+          <span>{errorMsg || serverError}</span>
         </div>
       )}
 
@@ -675,9 +680,23 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
           <span>{t.resetBtn}</span>
         </button>
 
-        <button type="submit" style={styles.submitBtn}>
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          style={{
+            ...styles.submitBtn,
+            opacity: isSubmitting ? 0.7 : 1,
+            cursor: isSubmitting ? 'wait' : 'pointer',
+          }}
+        >
           <CheckCircle2 size={18} />
-          <span>{t.submitBtn}</span>
+          <span>
+            {isSubmitting
+              ? language === 'ar'
+                ? 'جاري الحفظ...'
+                : 'Enregistrement...'
+              : t.submitBtn}
+          </span>
         </button>
       </div>
     </form>

@@ -13,7 +13,7 @@ export const apiSlice = createApi({
       return headers;
     },
   }),
-  tagTypes: ['Product', 'Category', 'Brand', 'Transaction', 'Return', 'LowStock', 'DailyReport', 'Cashier', 'Reparation', 'ReparationInventoryPart', 'Expense', 'MonthlyDetail'],
+  tagTypes: ['Product', 'Category', 'Brand', 'Transaction', 'Return', 'LowStock', 'DailyReport', 'Cashier', 'Reparation', 'ReparationInventoryPart', 'Expense', 'MonthlyDetail', 'Guarantee'],
   endpoints: (builder) => ({
     // Auth
     login: builder.mutation({
@@ -471,6 +471,30 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['ReparationInventoryPart', 'Reparation'],
     }),
+
+    // Guarantees
+    getGuarantees: builder.query({
+      query: (params = {}) => ({
+        url: '/guarantees',
+        params,
+      }),
+      providesTags: ['Guarantee'],
+    }),
+    createGuarantee: builder.mutation({
+      query: (data) => ({
+        url: '/guarantees',
+        method: 'POST',
+        body: data,
+      }),
+      invalidatesTags: ['Guarantee'],
+    }),
+    deleteGuarantee: builder.mutation({
+      query: (id) => ({
+        url: `/guarantees/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Guarantee'],
+    }),
   }),
 });
 
@@ -538,4 +562,8 @@ export const {
   useUpdateReparationInventoryPartMutation,
   useAdjustReparationInventoryPartStockMutation,
   useDeleteReparationInventoryPartMutation,
+  // Guarantees hooks
+  useGetGuaranteesQuery,
+  useCreateGuaranteeMutation,
+  useDeleteGuaranteeMutation,
 } = apiSlice;
