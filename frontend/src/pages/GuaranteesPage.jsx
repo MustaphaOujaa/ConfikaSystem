@@ -81,17 +81,25 @@ export default function GuaranteesPage() {
               </div>
             )}
             <div>
-              <strong>{t.phoneBrand} / {t.phoneModel}:</strong> {lastDraft.phone_brand} {lastDraft.phone_model}
+              <strong>{t.deviceType}:</strong> {lastDraft.device_type_label}
             </div>
             <div>
-              <strong>{t.phoneImei}:</strong>{' '}
-              <span dir="ltr" style={{ fontFamily: 'monospace' }}>{lastDraft.phone_imei}</span>
+              <strong>{t.deviceBrand} / {t.deviceModel}:</strong> {lastDraft.device_brand} {lastDraft.device_model}
             </div>
+            {lastDraft.device_imei && (
+              <div>
+                <strong>{lastDraft.device_type === 'phone' ? t.deviceImeiRequired : t.deviceSerialOptional}:</strong>{' '}
+                <span dir="ltr" style={{ fontFamily: 'monospace' }}>{lastDraft.device_imei}</span>
+              </div>
+            )}
             <div>
-              <strong>{t.phoneCondition}:</strong> {t.conditions[lastDraft.phone_condition]}
+              <strong>{t.deviceCondition}:</strong> {t.conditions[lastDraft.device_condition]}
             </div>
             <div>
               <strong>{t.warrantyDuration}:</strong> {lastDraft.warranty_months} {t.monthsUnit} ({lastDraft.start_date} → {lastDraft.end_date})
+            </div>
+            <div>
+              <strong>{t.conditionsCountLabel}:</strong> {lastDraft.terms.length}
             </div>
           </div>
         </div>

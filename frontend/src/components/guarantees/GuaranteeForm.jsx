@@ -1,34 +1,41 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   User,
-  Smartphone,
+  Laptop,
   ShieldCheck,
   Gift,
   FileText,
-  Handshake,
   RotateCcw,
   CheckCircle2,
   AlertCircle,
   ChevronDown,
   ChevronUp,
   Calendar,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import {
   GUARANTEE_TRANSLATIONS,
-  POPULAR_PHONE_BRANDS,
+  DEVICE_TYPE_KEYS,
+  POPULAR_DEVICE_BRANDS,
   WARRANTY_DURATION_PRESETS,
+  MAX_CONDITIONS_COUNT,
+  MAX_CONDITION_CHARS,
+  MAX_TOTAL_CONDITIONS_CHARS,
 } from './guaranteeTranslations';
 
 const getTodayDate = () => new Date().toISOString().split('T')[0];
 
-const createInitialFormState = () => ({
+const createInitialFormState = (lang = 'ar') => ({
   client_name: '',
   client_phone: '',
   client_cin: '',
-  phone_brand: '',
-  phone_model: '',
-  phone_imei: '',
-  phone_condition: 'excellent',
+  device_type: 'phone',
+  custom_device_type: '',
+  device_brand: '',
+  device_model: '',
+  device_imei: '',
+  device_condition: 'excellent',
   warranty_months: 3,
   start_date: getTodayDate(),
   accessories: {
@@ -38,7 +45,7 @@ const createInitialFormState = () => ({
     other: false,
   },
   other_accessory: '',
-  terms_accepted: true,
+  terms: [...(GUARANTEE_TRANSLATIONS[lang] || GUARANTEE_TRANSLATIONS.ar).terms],
 });
 
 function computeEndDate(startDateStr, months) {
@@ -53,16 +60,35 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
   const t = GUARANTEE_TRANSLATIONS[language] || GUARANTEE_TRANSLATIONS.ar;
   const isRtl = t.dir === 'rtl';
 
-  const [form, setForm] = useState(createInitialFormState);
+  const [form, setForm] = useState(() => createInitialFormState(language));
+  const [termsEdited, setTermsEdited] = useState(false);
   const [customDuration, setCustomDuration] = useState(false);
-  const [showTerms, setShowTerms] = useState(false);
+  const [showTerms, setShowTerms] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedPayload, setSubmittedPayload] = useState(null);
+
+  // Sync default terms when switching language if user hasn't customized them yet
+  useEffect(() => {
+    if (!termsEdited) {
+      setForm((prev) => ({
+        ...prev,
+        terms: [...t.terms],
+      }));
+    }
+  }, [language, termsEdited, t.terms]);
 
   const endDate = useMemo(
     () => computeEndDate(form.start_date, form.warranty_months),
     [form.start_date, form.warranty_months]
   );
+
+  const totalTermsChars = useMemo(
+    () => form.terms.reduce((sum, item) => sum + item.length, 0),
+    [form.terms]
+  );
+
+  const isPhone = form.device_type === 'phone';
+  const isCustomDevice = form.device_type === 'other';
 
   const updateField = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -87,8 +113,57 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
     updateField('warranty_months', months);
   };
 
+  const handleUpdateTerm = (index, value) => {
+    const otherChars = form.terms.reduce(
+      (sum, item, idx) => (idx === index ? sum : sum + item.length),
+      0
+    );
+    const allowedForThis = Math.min(
+      MAX_CONDITION_CHARS,
+      Math.max(0, MAX_TOTAL_CONDITIONS_CHARS - otherChars)
+    );
+    const clampedValue = value.slice(0, allowedForThis);
+
+    setTermsEdited(true);
+    setForm((prev) => {
+      const next = [...prev.terms];
+      next[index] = clampedValue;
+      return { ...prev, terms: next };
+    });
+    if (errorMsg) setErrorMsg('');
+    if (submittedPayload) setSubmittedPayload(null);
+  };
+
+  const handleAddTerm = () => {
+    if (form.terms.length >= MAX_CONDITIONS_COUNT) return;
+    if (totalTermsChars >= MAX_TOTAL_CONDITIONS_CHARS) return;
+    setTermsEdited(true);
+    setForm((prev) => ({
+      ...prev,
+      terms: [...prev.terms, ''],
+    }));
+  };
+
+  const handleRemoveTerm = (index) => {
+    if (form.terms.length <= 1) return;
+    setTermsEdited(true);
+    setForm((prev) => ({
+      ...prev,
+      terms: prev.terms.filter((_, idx) => idx !== index),
+    }));
+  };
+
+  const handleResetTerms = () => {
+    setTermsEdited(false);
+    setForm((prev) => ({
+      ...prev,
+      terms: [...t.terms],
+    }));
+  };
+
   const handleReset = () => {
-    setForm(createInitialFormState());
+    setForm(createInitialFormState(language));
+    setTermsEdited(false);
     setCustomDuration(false);
     setErrorMsg('');
     setSubmittedPayload(null);
@@ -97,12 +172,17 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
   const validateForm = () => {
     if (!form.client_name.trim()) return t.validation.clientName;
     if (!form.client_phone.trim()) return t.validation.clientPhone;
-    if (!form.phone_brand.trim()) return t.validation.phoneBrand;
-    if (!form.phone_model.trim()) return t.validation.phoneModel;
-    if (!form.phone_imei.trim()) return t.validation.phoneImei;
+    if (isCustomDevice && !form.custom_device_type.trim()) return t.validation.customDeviceType;
+    if (!form.device_brand.trim()) return t.validation.deviceBrand;
+    if (!form.device_model.trim()) return t.validation.deviceModel;
+    if (isPhone && !form.device_imei.trim()) return t.validation.deviceImei;
     if (!form.start_date) return t.validation.startDate;
     if (!form.warranty_months || Number(form.warranty_months) < 1) return t.validation.duration;
-    if (!form.terms_accepted) return t.validation.declaration;
+
+    const nonEmptyTerms = form.terms.map((item) => item.trim()).filter(Boolean);
+    if (nonEmptyTerms.length === 0) return t.validation.termsEmpty;
+    if (totalTermsChars > MAX_TOTAL_CONDITIONS_CHARS) return t.validation.termsTooLong;
+
     return '';
   };
 
@@ -114,18 +194,26 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
       return;
     }
 
+    const resolvedDeviceTypeLabel = isCustomDevice
+      ? form.custom_device_type.trim()
+      : t.deviceTypes[form.device_type];
+
     const payload = {
       ...form,
       client_name: form.client_name.trim(),
       client_phone: form.client_phone.trim(),
       client_cin: form.client_cin.trim(),
-      phone_brand: form.phone_brand.trim(),
-      phone_model: form.phone_model.trim(),
-      phone_imei: form.phone_imei.trim(),
+      device_type: form.device_type,
+      device_type_label: resolvedDeviceTypeLabel,
+      custom_device_type: isCustomDevice ? form.custom_device_type.trim() : '',
+      device_brand: form.device_brand.trim(),
+      device_model: form.device_model.trim(),
+      device_imei: form.device_imei.trim(),
       warranty_months: Number(form.warranty_months),
       end_date: endDate,
       language,
       other_accessory: form.accessories.other ? form.other_accessory.trim() : '',
+      terms: form.terms.map((item) => item.trim()).filter(Boolean),
     };
 
     setErrorMsg('');
@@ -134,6 +222,9 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
       onSubmitSuccess(payload);
     }
   };
+
+  const canAddTerm =
+    form.terms.length < MAX_CONDITIONS_COUNT && totalTermsChars < MAX_TOTAL_CONDITIONS_CHARS - 10;
 
   return (
     <form onSubmit={handleSubmit} dir={t.dir} style={styles.formContainer}>
@@ -150,17 +241,24 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
           <div>
             <div style={{ fontWeight: '700' }}>{t.savedNotice}</div>
             <div style={{ fontSize: '12px', marginTop: '4px', opacity: 0.9 }}>
-              {submittedPayload.client_name} — {submittedPayload.phone_brand} {submittedPayload.phone_model} (IMEI:{' '}
-              <span dir="ltr" style={{ fontFamily: 'monospace', fontWeight: '600' }}>
-                {submittedPayload.phone_imei}
-              </span>
-              ) • {submittedPayload.warranty_months} {t.monthsUnit}
+              {submittedPayload.client_name} — {submittedPayload.device_type_label} ({submittedPayload.device_brand}{' '}
+              {submittedPayload.device_model})
+              {submittedPayload.device_imei && (
+                <>
+                  {' '}
+                  • IMEI/SN:{' '}
+                  <span dir="ltr" style={{ fontFamily: 'monospace', fontWeight: '600' }}>
+                    {submittedPayload.device_imei}
+                  </span>
+                </>
+              )}{' '}
+              • {submittedPayload.warranty_months} {t.monthsUnit}
             </div>
           </div>
         </div>
       )}
 
-      {/* Top 2-Column Grid: Client Info & Phone Info */}
+      {/* Top 2-Column Grid: Client Info & Product/Device Info */}
       <div style={styles.twoColGrid}>
         {/* Client Info Card */}
         <section style={styles.card}>
@@ -210,32 +308,64 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
           </div>
         </section>
 
-        {/* Phone Info Card */}
+        {/* Product / Device Info Card */}
         <section style={styles.card}>
           <div style={styles.cardHeader}>
-            <Smartphone size={18} />
-            <span>{t.phoneSection}</span>
+            <Laptop size={18} />
+            <span>{t.deviceSection}</span>
           </div>
           <div style={styles.cardBody}>
             <div style={styles.fieldGroup}>
               <label style={styles.label}>
-                {t.phoneBrand} <span style={styles.required}>{t.requiredMark}</span>
+                {t.deviceType} <span style={styles.required}>{t.requiredMark}</span>
+              </label>
+              <select
+                value={form.device_type}
+                onChange={(e) => updateField('device_type', e.target.value)}
+                style={styles.input}
+              >
+                {DEVICE_TYPE_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {t.deviceTypes[key]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {isCustomDevice && (
+              <div style={styles.fieldGroup}>
+                <label style={styles.label}>
+                  {t.customDeviceType} <span style={styles.required}>{t.requiredMark}</span>
+                </label>
+                <input
+                  type="text"
+                  value={form.custom_device_type}
+                  onChange={(e) => updateField('custom_device_type', e.target.value)}
+                  placeholder={t.customDevicePlaceholder}
+                  style={styles.input}
+                />
+              </div>
+            )}
+
+            <div style={styles.fieldGroup}>
+              <label style={styles.label}>
+                {t.deviceBrand} <span style={styles.required}>{t.requiredMark}</span>
               </label>
               <input
                 type="text"
-                value={form.phone_brand}
-                onChange={(e) => updateField('phone_brand', e.target.value)}
-                placeholder={t.phoneBrandPlaceholder}
+                value={form.device_brand}
+                onChange={(e) => updateField('device_brand', e.target.value)}
+                placeholder={t.deviceBrandPlaceholder}
                 style={styles.input}
               />
               <div style={styles.chipRow}>
-                {POPULAR_PHONE_BRANDS.map((brand) => {
-                  const active = form.phone_brand.toLowerCase() === brand.toLowerCase();
+                {POPULAR_DEVICE_BRANDS.map((brand) => {
+                  const active = form.device_brand.toLowerCase() === brand.toLowerCase();
                   return (
                     <button
                       key={brand}
                       type="button"
-                      onClick={() => updateField('phone_brand', brand)}
+                      onClick={() => updateField('device_brand', brand)}
                       style={{
                         ...styles.chip,
                         ...(active ? styles.chipActive : {}),
@@ -250,27 +380,28 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
 
             <div style={styles.fieldGroup}>
               <label style={styles.label}>
-                {t.phoneModel} <span style={styles.required}>{t.requiredMark}</span>
+                {t.deviceModel} <span style={styles.required}>{t.requiredMark}</span>
               </label>
               <input
                 type="text"
-                value={form.phone_model}
-                onChange={(e) => updateField('phone_model', e.target.value)}
-                placeholder={t.phoneModelPlaceholder}
+                value={form.device_model}
+                onChange={(e) => updateField('device_model', e.target.value)}
+                placeholder={t.deviceModelPlaceholder}
                 style={styles.input}
               />
             </div>
 
             <div style={styles.fieldGroup}>
               <label style={styles.label}>
-                {t.phoneImei} <span style={styles.required}>{t.requiredMark}</span>
+                {isPhone ? t.deviceImeiRequired : t.deviceSerialOptional}{' '}
+                {isPhone && <span style={styles.required}>{t.requiredMark}</span>}
               </label>
               <input
                 type="text"
                 dir="ltr"
-                value={form.phone_imei}
-                onChange={(e) => updateField('phone_imei', e.target.value)}
-                placeholder={t.phoneImeiPlaceholder}
+                value={form.device_imei}
+                onChange={(e) => updateField('device_imei', e.target.value)}
+                placeholder={isPhone ? t.deviceImeiPlaceholder : t.deviceSerialPlaceholder}
                 style={{
                   ...styles.input,
                   fontFamily: 'monospace',
@@ -281,15 +412,15 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
             </div>
 
             <div style={styles.fieldGroup}>
-              <label style={styles.label}>{t.phoneCondition}</label>
+              <label style={styles.label}>{t.deviceCondition}</label>
               <div style={styles.conditionRow}>
-                {(['excellent', 'good', 'used_marks']).map((condKey) => {
-                  const isSelected = form.phone_condition === condKey;
+                {['excellent', 'good', 'used_marks'].map((condKey) => {
+                  const isSelected = form.device_condition === condKey;
                   return (
                     <button
                       key={condKey}
                       type="button"
-                      onClick={() => updateField('phone_condition', condKey)}
+                      onClick={() => updateField('device_condition', condKey)}
                       style={{
                         ...styles.conditionBtn,
                         ...(isSelected ? styles.conditionBtnActive : {}),
@@ -397,7 +528,7 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
         </div>
         <div style={styles.cardBody}>
           <div style={styles.accessoriesGrid}>
-            {(['charger', 'cable', 'case', 'other']).map((accKey) => {
+            {['charger', 'cable', 'case', 'other'].map((accKey) => {
               const checked = form.accessories[accKey];
               return (
                 <label
@@ -433,7 +564,7 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
         </div>
       </section>
 
-      {/* Terms & Client Declaration */}
+      {/* Editable Warranty Conditions (Single-page size constrained) */}
       <section style={styles.card}>
         <div
           style={{
@@ -460,35 +591,81 @@ export default function GuaranteeForm({ language = 'ar', onSubmitSuccess }) {
           </button>
         </div>
 
-        <div style={styles.cardBody}>
-          {showTerms && (
-            <ol style={styles.termsList}>
-              {t.terms.map((term, idx) => (
-                <li key={idx} style={styles.termItem}>
-                  <span style={styles.termNumber}>{idx + 1}</span>
-                  <span>{term}</span>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <div style={styles.declarationBox}>
-            <div style={styles.declarationTitle}>
-              <Handshake size={16} />
-              <span>{t.declarationSection}</span>
+        {showTerms && (
+          <div style={styles.cardBody}>
+            <div style={styles.termsMetaBar}>
+              <span style={styles.termsHintText}>
+                {t.conditionsSizeHint}: {MAX_CONDITIONS_COUNT} {t.conditionsCountLabel} /{' '}
+                {MAX_TOTAL_CONDITIONS_CHARS} {t.charBudgetLabel}
+              </span>
+              <div style={styles.termsCounters}>
+                <span style={styles.counterBadge}>
+                  {t.conditionsCountLabel}: {form.terms.length} / {MAX_CONDITIONS_COUNT}
+                </span>
+                <span
+                  style={{
+                    ...styles.counterBadge,
+                    ...(totalTermsChars > MAX_TOTAL_CONDITIONS_CHARS * 0.9
+                      ? styles.counterBadgeWarn
+                      : {}),
+                  }}
+                >
+                  {t.charBudgetLabel}: {totalTermsChars} / {MAX_TOTAL_CONDITIONS_CHARS}
+                </span>
+              </div>
             </div>
-            <p style={styles.declarationText}>{t.declarationText}</p>
-            <label style={styles.confirmLabel}>
-              <input
-                type="checkbox"
-                checked={form.terms_accepted}
-                onChange={(e) => updateField('terms_accepted', e.target.checked)}
-                style={styles.checkboxInput}
-              />
-              <span>{t.declarationConfirm}</span>
-            </label>
+
+            <div style={styles.termsEditList}>
+              {form.terms.map((term, idx) => (
+                <div key={idx} style={styles.termEditRow}>
+                  <span style={styles.termNumber}>{idx + 1}</span>
+                  <input
+                    type="text"
+                    value={term}
+                    maxLength={MAX_CONDITION_CHARS}
+                    onChange={(e) => handleUpdateTerm(idx, e.target.value)}
+                    placeholder={t.conditionPlaceholder}
+                    style={styles.termInput}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveTerm(idx)}
+                    disabled={form.terms.length <= 1}
+                    title={t.removeConditionTitle}
+                    style={{
+                      ...styles.removeTermBtn,
+                      opacity: form.terms.length <= 1 ? 0.35 : 1,
+                      cursor: form.terms.length <= 1 ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div style={styles.termsActionsRow}>
+              <button
+                type="button"
+                onClick={handleAddTerm}
+                disabled={!canAddTerm}
+                style={{
+                  ...styles.addTermBtn,
+                  opacity: canAddTerm ? 1 : 0.45,
+                  cursor: canAddTerm ? 'pointer' : 'not-allowed',
+                }}
+              >
+                <Plus size={15} />
+                <span>{t.addCondition}</span>
+              </button>
+
+              <button type="button" onClick={handleResetTerms} style={styles.resetTermsBtn}>
+                <RotateCcw size={14} />
+                <span>{t.resetConditions}</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Form Footer Actions */}
@@ -719,69 +896,115 @@ const styles = {
     fontSize: '12px',
     fontWeight: '600',
   },
-  termsList: {
-    listStyle: 'none',
+  termsMetaBar: {
     display: 'flex',
-    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
     gap: '8px',
-    padding: '12px',
+    padding: '8px 12px',
     backgroundColor: '#f8fafc',
     borderRadius: '8px',
     border: '1px solid #e2e8f0',
   },
-  termItem: {
+  termsHintText: {
+    fontSize: '12px',
+    color: '#475569',
+    fontWeight: '500',
+  },
+  termsCounters: {
     display: 'flex',
-    alignItems: 'flex-start',
-    gap: '10px',
-    fontSize: '13px',
-    color: '#334155',
-    lineHeight: '1.5',
+    alignItems: 'center',
+    gap: '8px',
+    flexWrap: 'wrap',
+  },
+  counterBadge: {
+    fontSize: '12px',
+    fontWeight: '700',
+    padding: '3px 8px',
+    borderRadius: '6px',
+    backgroundColor: '#e2e8f0',
+    color: '#1e293b',
+  },
+  counterBadgeWarn: {
+    backgroundColor: '#fef3c7',
+    color: '#92400e',
+  },
+  termsEditList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+  },
+  termEditRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
   },
   termNumber: {
-    width: '20px',
-    height: '20px',
+    width: '24px',
+    height: '24px',
     borderRadius: '50%',
     backgroundColor: '#dc2626',
     color: '#ffffff',
-    fontSize: '11px',
+    fontSize: '12px',
     fontWeight: '700',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-    marginTop: '2px',
   },
-  declarationBox: {
-    padding: '14px',
-    backgroundColor: '#fef2f2',
-    border: '1px solid #fecaca',
-    borderRadius: '10px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-  },
-  declarationTitle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    color: '#b91c1c',
-    fontWeight: '700',
-    fontSize: '14px',
-  },
-  declarationText: {
+  termInput: {
+    flex: 1,
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid #d1d5db',
     fontSize: '13px',
-    color: '#374151',
-    lineHeight: '1.6',
-  },
-  confirmLabel: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    fontSize: '13px',
-    fontWeight: '700',
     color: '#111827',
-    cursor: 'pointer',
-    marginTop: '4px',
+    backgroundColor: '#ffffff',
+    outline: 'none',
+  },
+  removeTermBtn: {
+    padding: '8px',
+    borderRadius: '8px',
+    border: '1px solid #fecaca',
+    backgroundColor: '#fef2f2',
+    color: '#dc2626',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  termsActionsRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: '10px',
+    paddingTop: '4px',
+  },
+  addTermBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '8px 14px',
+    borderRadius: '8px',
+    border: '1px solid #0f2b5b',
+    backgroundColor: '#eff6ff',
+    color: '#0f2b5b',
+    fontSize: '13px',
+    fontWeight: '600',
+  },
+  resetTermsBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '8px 12px',
+    borderRadius: '8px',
+    border: '1px solid #d1d5db',
+    backgroundColor: '#ffffff',
+    color: '#4b5563',
+    fontSize: '12px',
+    fontWeight: '600',
   },
   actionsBar: {
     display: 'flex',
