@@ -16,6 +16,7 @@ use App\Http\Controllers\ReturnController;
 use App\Http\Controllers\ReparationController;
 use App\Http\Controllers\ReparationInventoryPartController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\GuaranteeController;
 
 // Public Authentication & OTP Password Reset routes
 Route::post('/login', [AuthController::class, 'login']);
@@ -88,4 +89,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Expenses / Cash Withdrawals (Charges) routes
     Route::apiResource('expenses', ExpenseController::class);
+
+    // Guarantees routes (accessible by all authenticated roles)
+    Route::apiResource('guarantees', GuaranteeController::class)->only(['index', 'store', 'show', 'destroy']);
 });
