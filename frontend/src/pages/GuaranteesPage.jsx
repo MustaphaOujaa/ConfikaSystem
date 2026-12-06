@@ -13,10 +13,7 @@ import {
 } from 'lucide-react';
 import GuaranteeForm from '../components/guarantees/GuaranteeForm';
 import PrintableBonGarantie from '../components/guarantees/PrintableBonGarantie';
-import {
-  GUARANTEE_TRANSLATIONS,
-  DEVICE_TYPE_KEYS,
-} from '../components/guarantees/guaranteeTranslations';
+import { GUARANTEE_TRANSLATIONS } from '../components/guarantees/guaranteeTranslations';
 import {
   useGetGuaranteesQuery,
   useCreateGuaranteeMutation,
@@ -35,8 +32,7 @@ export default function GuaranteesPage() {
 
   // History filters
   const [searchTerm, setSearchTerm] = useState('');
-  const [deviceFilter, setDeviceFilter] = useState('all');
-  const [langFilter, setLangFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [guaranteeToDelete, setGuaranteeToDelete] = useState(null);
 
   const t = GUARANTEE_TRANSLATIONS[language] || GUARANTEE_TRANSLATIONS.ar;
@@ -44,8 +40,7 @@ export default function GuaranteesPage() {
 
   const queryParams = {};
   if (searchTerm.trim()) queryParams.search = searchTerm.trim();
-  if (deviceFilter !== 'all') queryParams.device_type = deviceFilter;
-  if (langFilter !== 'all') queryParams.language = langFilter;
+  if (statusFilter !== 'all') queryParams.status = statusFilter;
 
   const { data: guaranteesData, isLoading: isLoadingList } = useGetGuaranteesQuery(queryParams);
   const [createGuarantee, { isLoading: isCreating }] = useCreateGuaranteeMutation();
@@ -196,34 +191,21 @@ export default function GuaranteesPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder={
                     isAr
-                      ? 'بحث (الاسم، الهاتف، IMEI، الرقم...)'
-                      : 'Rechercher (nom, tél, IMEI, N°...)'
+                      ? 'بحث (الاسم، الهاتف، CIN، المنتج، IMEI، الرقم...)'
+                      : 'Rechercher (nom, tél, CIN, produit, IMEI, N°...)'
                   }
                   style={styles.searchInput}
                 />
               </div>
 
               <select
-                value={deviceFilter}
-                onChange={(e) => setDeviceFilter(e.target.value)}
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
                 style={styles.filterSelect}
               >
-                <option value="all">{isAr ? 'كل الأجهزة' : 'Tous les produits'}</option>
-                {DEVICE_TYPE_KEYS.map((key) => (
-                  <option key={key} value={key}>
-                    {t.deviceTypes[key]}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={langFilter}
-                onChange={(e) => setLangFilter(e.target.value)}
-                style={styles.filterSelect}
-              >
-                <option value="all">{isAr ? 'كل اللغات' : 'Toutes langues'}</option>
-                <option value="ar">🇲🇦 العربية</option>
-                <option value="fr">🇫🇷 Français</option>
+                <option value="all">{isAr ? 'كل الحالات' : 'Tous les statuts'}</option>
+                <option value="active">{isAr ? 'سارية المفعول' : 'Garantie active'}</option>
+                <option value="expired">{isAr ? 'منتهية الصلاحية' : 'Garantie expirée'}</option>
               </select>
             </div>
           </div>
@@ -546,7 +528,8 @@ const styles = {
     borderRadius: '8px',
     border: '1px solid #d1d5db',
     backgroundColor: '#f9fafb',
-    minWidth: '230px',
+    minWidth: '290px',
+    flex: 1,
   },
   searchInput: {
     border: 'none',
