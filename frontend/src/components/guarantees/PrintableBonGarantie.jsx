@@ -33,8 +33,14 @@ export default function PrintableBonGarantie({ guarantee, onClose }) {
       <style>{`
         @media print {
           @page {
-            size: A4 portrait;
-            margin: 8mm;
+            size: A5 portrait;
+            margin: 5mm;
+          }
+          html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 148mm !important;
+            height: 210mm !important;
           }
           body > *:not(.guarantee-print-portal) {
             display: none !important;
@@ -55,10 +61,19 @@ export default function PrintableBonGarantie({ guarantee, onClose }) {
           .guarantee-sheet {
             box-shadow: none !important;
             border: none !important;
+            border-radius: 0 !important;
             width: 100% !important;
             max-width: 100% !important;
+            height: 198mm !important;
+            min-height: 198mm !important;
+            max-height: 198mm !important;
             padding: 0 !important;
             margin: 0 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: space-between !important;
+            box-sizing: border-box !important;
+            overflow: hidden !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
@@ -73,7 +88,7 @@ export default function PrintableBonGarantie({ guarantee, onClose }) {
             <span>{lang === 'ar' ? 'طباعة بطاقة الضمان' : 'Imprimer le Bon de Garantie'}</span>
           </button>
           <span style={{ fontSize: '13px', color: '#475569' }}>
-            {lang === 'ar' ? 'نموذج صفحة واحدة (A4)' : 'Format page unique (A4)'}
+            {lang === 'ar' ? 'نموذج صفحة واحدة (A5)' : 'Format page unique (A5)'}
           </span>
         </div>
         <button onClick={onClose} style={styles.closeBtn} type="button" aria-label="Fermer">
@@ -85,7 +100,12 @@ export default function PrintableBonGarantie({ guarantee, onClose }) {
       <div className="guarantee-sheet" dir={t.dir} style={styles.sheet}>
         {/* Top Header */}
         <div style={styles.header}>
-          <div style={styles.brandLeft}>
+          <div style={styles.headerSideStart}>
+            <div style={styles.titleMain}>{t.docTitle}</div>
+            <div style={styles.titleSub}>{t.docSubtitle}</div>
+          </div>
+
+          <div style={styles.brandCenter}>
             <img
               src="/logo.jpeg"
               alt="CONFIKA STORE"
@@ -95,20 +115,14 @@ export default function PrintableBonGarantie({ guarantee, onClose }) {
                 e.target.style.display = 'none';
               }}
             />
-            <div>
-              <div style={styles.storeName}>
-                <span style={{ color: '#0f2b5b' }}>CONFIKA</span>{' '}
-                <span style={{ color: '#dc2626' }}>STORE</span>
-              </div>
-              <div style={styles.storeTagline}>{t.brandTagline}</div>
+            <div style={styles.storeName}>
+              <span style={{ color: '#0f2b5b' }}>CONFIKA</span>{' '}
+              <span style={{ color: '#dc2626' }}>STORE</span>
             </div>
+            <div style={styles.storeTagline}>{t.brandTagline}</div>
           </div>
 
-          <div style={styles.titleRight}>
-            <div style={styles.titlePill}>
-              <div style={styles.titleMain}>{t.docTitle}</div>
-              <div style={styles.titleSub}>{t.docSubtitle}</div>
-            </div>
+          <div style={styles.headerSideEnd}>
             <div style={styles.docNumber} dir="ltr">
               N° : {guarantee.guarantee_number || `GAR-${guarantee.id || 'NEW'}`}
             </div>
@@ -292,7 +306,7 @@ const styles = {
   },
   actionBar: {
     width: '100%',
-    maxWidth: '210mm',
+    maxWidth: '148mm',
     backgroundColor: '#ffffff',
     padding: '10px 16px',
     borderRadius: '10px',
@@ -327,107 +341,115 @@ const styles = {
   },
   sheet: {
     width: '100%',
-    maxWidth: '210mm',
+    maxWidth: '148mm',
+    minHeight: '210mm',
     backgroundColor: '#ffffff',
-    padding: '16px 20px',
+    padding: '12px 14px',
     borderRadius: '8px',
     boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
+    justifyContent: 'space-between',
+    gap: '7px',
     color: '#111827',
+    boxSizing: 'border-box',
   },
   header: {
-    display: 'flex',
+    display: 'grid',
+    gridTemplateColumns: '1fr auto 1fr',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottom: '3px solid #0f2b5b',
-    paddingBottom: '10px',
-    gap: '12px',
+    borderBottom: '2.5px solid #0f2b5b',
+    paddingBottom: '8px',
+    gap: '8px',
   },
-  brandLeft: {
+  headerSideStart: {
     display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    gap: '2px',
+  },
+  brandCenter: {
+    display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
-    gap: '12px',
+    textAlign: 'center',
   },
   logoImg: {
-    width: '54px',
-    height: '54px',
+    width: '78px',
+    height: '78px',
     objectFit: 'contain',
     borderRadius: '8px',
+    marginBottom: '2px',
   },
   storeName: {
-    fontSize: '20px',
+    fontSize: '17px',
     fontWeight: '900',
     letterSpacing: '0.5px',
     lineHeight: 1.1,
   },
   storeTagline: {
-    fontSize: '9.5px',
+    fontSize: '8px',
     fontWeight: '700',
     color: '#334155',
-    letterSpacing: '1px',
+    letterSpacing: '0.8px',
     marginTop: '2px',
   },
-  titleRight: {
+  headerSideEnd: {
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-end',
-    gap: '4px',
-  },
-  titlePill: {
-    backgroundColor: '#0f2b5b',
-    color: '#ffffff',
-    padding: '6px 18px',
-    borderRadius: '9999px',
-    textAlign: 'center',
+    justifyContent: 'center',
   },
   titleMain: {
-    fontSize: '15px',
+    fontSize: '14px',
     fontWeight: '800',
+    color: '#0f2b5b',
+    lineHeight: 1.2,
   },
   titleSub: {
-    fontSize: '10px',
-    fontWeight: '600',
-    opacity: 0.9,
+    fontSize: '9.5px',
+    fontWeight: '700',
+    color: '#64748b',
+    letterSpacing: '0.4px',
   },
   docNumber: {
-    fontSize: '11px',
+    fontSize: '10px',
     fontWeight: '700',
-    color: '#475569',
+    color: '#334155',
     fontFamily: 'monospace',
   },
   twoCols: {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: '10px',
+    gap: '7px',
   },
   box: {
     border: '1.5px solid #0f2b5b',
-    borderRadius: '8px',
+    borderRadius: '7px',
     overflow: 'hidden',
   },
   boxHeader: {
     backgroundColor: '#0f2b5b',
     color: '#ffffff',
-    padding: '5px 12px',
-    fontSize: '12px',
+    padding: '4px 10px',
+    fontSize: '11px',
     fontWeight: '700',
   },
   boxBody: {
-    padding: '8px 12px',
+    padding: '6px 10px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '5px',
+    gap: '4px',
   },
   row: {
     display: 'flex',
     alignItems: 'baseline',
     justifyContent: 'space-between',
-    gap: '8px',
+    gap: '6px',
     borderBottom: '1px dotted #cbd5e1',
-    paddingBottom: '3px',
-    fontSize: '12px',
+    paddingBottom: '2px',
+    fontSize: '11px',
   },
   rowLabel: {
     fontWeight: '700',
@@ -447,103 +469,103 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: '6px',
+    gap: '4px',
     paddingTop: '2px',
-    fontSize: '11px',
+    fontSize: '10.5px',
     flexWrap: 'wrap',
   },
   inlineChecks: {
     display: 'flex',
     alignItems: 'center',
-    gap: '10px',
+    gap: '7px',
     flexWrap: 'wrap',
   },
   checkItem: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
-    fontSize: '11.5px',
+    gap: '4px',
+    fontSize: '10.5px',
     fontWeight: '600',
     color: '#1e293b',
   },
   checkBoxChecked: {
-    width: '14px',
-    height: '14px',
+    width: '13px',
+    height: '13px',
     borderRadius: '3px',
     backgroundColor: '#0f2b5b',
     color: '#ffffff',
-    fontSize: '10px',
+    fontSize: '9px',
     fontWeight: '900',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkBoxEmpty: {
-    width: '14px',
-    height: '14px',
+    width: '13px',
+    height: '13px',
     borderRadius: '3px',
     border: '1.5px solid #64748b',
     backgroundColor: '#ffffff',
     display: 'inline-flex',
   },
   durationBar: {
-    padding: '7px 12px',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: '10px',
-    fontSize: '12px',
+    gap: '8px',
+    fontSize: '11px',
   },
   durationHighlight: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '8px',
+    gap: '6px',
     fontWeight: '700',
   },
   durationPill: {
     backgroundColor: '#dbeafe',
     color: '#0f2b5b',
-    padding: '3px 12px',
-    borderRadius: '6px',
+    padding: '2px 10px',
+    borderRadius: '5px',
     fontWeight: '800',
-    fontSize: '13px',
+    fontSize: '11.5px',
   },
   dateItem: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '6px',
+    gap: '5px',
     color: '#1e293b',
   },
   accessoriesBar: {
-    padding: '7px 12px',
+    padding: '5px 10px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: '10px',
+    gap: '8px',
   },
   termsList: {
-    padding: '8px 12px',
+    padding: '6px 10px',
     display: 'flex',
     flexDirection: 'column',
-    gap: '4px',
+    gap: '3px',
   },
   termItem: {
     display: 'flex',
     alignItems: 'flex-start',
-    gap: '8px',
-    fontSize: '11.2px',
-    lineHeight: '1.4',
+    gap: '6px',
+    fontSize: '10.2px',
+    lineHeight: '1.32',
     color: '#1e293b',
   },
   termNumber: {
-    width: '16px',
-    height: '16px',
+    width: '14px',
+    height: '14px',
     borderRadius: '50%',
     backgroundColor: '#dc2626',
     color: '#ffffff',
-    fontSize: '10px',
+    fontSize: '9px',
     fontWeight: '800',
     display: 'inline-flex',
     alignItems: 'center',
@@ -553,52 +575,52 @@ const styles = {
   },
   declarationWrapper: {
     position: 'relative',
-    marginTop: '6px',
+    marginTop: '4px',
   },
   declarationPill: {
     backgroundColor: '#dc2626',
     color: '#ffffff',
-    fontSize: '11px',
+    fontSize: '10px',
     fontWeight: '800',
-    padding: '3px 16px',
+    padding: '2px 14px',
     borderRadius: '9999px',
     width: 'fit-content',
-    margin: '0 auto -10px',
+    margin: '0 auto -9px',
     position: 'relative',
     zIndex: 1,
   },
   declarationBox: {
     border: '1.5px solid #0f2b5b',
-    borderRadius: '8px',
-    padding: '14px 12px 8px',
+    borderRadius: '7px',
+    padding: '11px 10px 6px',
     textAlign: 'center',
   },
   declarationText: {
-    fontSize: '11.5px',
+    fontSize: '10.5px',
     fontWeight: '600',
     color: '#1e293b',
-    lineHeight: '1.45',
+    lineHeight: '1.35',
     margin: 0,
   },
   signatureGrid: {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr 1fr',
-    gap: '10px',
+    gap: '7px',
   },
   sigBox: {
     border: '1.5px solid #0f2b5b',
-    borderRadius: '8px',
+    borderRadius: '7px',
     overflow: 'hidden',
     display: 'flex',
     flexDirection: 'column',
-    minHeight: '95px',
+    minHeight: '72px',
   },
   sigHeader: {
     backgroundColor: '#0f2b5b',
     color: '#ffffff',
-    fontSize: '11px',
+    fontSize: '10.5px',
     fontWeight: '700',
-    padding: '5px 8px',
+    padding: '4px 6px',
     textAlign: 'center',
   },
   sigContent: {
@@ -606,9 +628,9 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    fontSize: '13px',
+    fontSize: '12px',
     fontWeight: '700',
-    padding: '8px',
+    padding: '6px',
   },
   sigEmptyArea: {
     flex: 1,

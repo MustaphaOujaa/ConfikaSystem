@@ -18,29 +18,37 @@ class GuaranteeController extends Controller
 
         if ($request->filled('search')) {
             $s = trim($request->query('search'));
-            $query->where(function ($q) use ($s) {
-                $q->where('guarantee_number', 'like', "%{$s}%")
-                  ->orWhere('client_name', 'like', "%{$s}%")
-                  ->orWhere('client_phone', 'like', "%{$s}%")
-                  ->orWhere('client_cin', 'like', "%{$s}%")
-                  ->orWhere('device_brand', 'like', "%{$s}%")
-                  ->orWhere('device_model', 'like', "%{$s}%")
-                  ->orWhere('device_imei', 'like', "%{$s}%")
-                  ->orWhere('device_type_label', 'like', "%{$s}%");
-            });
+            $tokens = preg_split('/\s+/', $s, -1, PREG_SPLIT_NO_EMPTY);
+            foreach ($tokens as $token) {
+                $query->where(function ($q) use ($token) {
+                    $q->where('guarantee_number', 'like', "%{$token}%")
+                      ->orWhere('client_name', 'like', "%{$token}%")
+                      ->orWhere('client_phone', 'like', "%{$token}%")
+                      ->orWhere('client_cin', 'like', "%{$token}%")
+                      ->orWhere('device_brand', 'like', "%{$token}%")
+                      ->orWhere('device_model', 'like', "%{$token}%")
+                      ->orWhere('device_imei', 'like', "%{$token}%")
+                      ->orWhere('device_type_label', 'like', "%{$token}%")
+                      ->orWhere('device_type', 'like', "%{$token}%");
+                });
+            }
         }
 
         if ($request->filled('device_type') && $request->query('device_type') !== 'all') {
             $query->where('device_type', $request->query('device_type'));
         }
 
-        if ($request->filled('language') && $request->query('language') !== 'all') {
-            $query->where('language', $request->query('language'));
+        $todayStr = Carbon::today()->toDateString();
+        if ($request->filled('status') && $request->query('status') !== 'all') {
+            if ($request->query('status') === 'active') {
+                $query->whereDate('end_date', '>=', $todayStr);
+            } elseif ($request->query('status') === 'expired') {
+                $query->whereDate('end_date', '<', $todayStr);
+            }
         }
 
         $guarantees = $query->orderBy('created_at', 'desc')->get();
 
-        $todayStr = Carbon::today()->toDateString();
         $activeCount = Guarantee::whereDate('end_date', '>=', $todayStr)->count();
         $totalCount = Guarantee::count();
 
